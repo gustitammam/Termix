@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   BookOpen,
   Bug,
+  Stethoscope,
   Check,
   Database,
   Download,
@@ -28,7 +29,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/select";
-import { getPluginData, type PluginDataSummary } from "@/api/plugins-api";
+import {
+  getPluginData,
+  type PluginDataSummary,
+  type PluginProvenance,
+} from "@/api/plugins-api";
 import {
   BetaBadge,
   CapabilityRow,
@@ -49,6 +54,7 @@ import {
   type PluginEntry,
 } from "./plugin-model";
 import { openPluginSettings } from "./open-plugins";
+import { openDiagnostics } from "@/diagnostics/open-diagnostics";
 import { hasSettingsPage } from "@/settings/settings-fields-util";
 import { PluginReleaseNotes, PluginVideo } from "./PluginReleaseNotes";
 import type { PluginsManager } from "./use-plugins-manager";
@@ -126,6 +132,9 @@ export function PluginDetail({
               plugin.latestVersion && <span>v{plugin.latestVersion}</span>
             )}
             {plugin.category && <span>{plugin.category}</span>}
+            {plugin.installed && plugin.provenance && (
+              <ProvenanceFact provenance={plugin.provenance} />
+            )}
             {plugin.pinnedVersion && (
               <span>
                 {t("plugins.manager.pinnedTo", {
@@ -508,6 +517,17 @@ export function PluginDetail({
             </button>
           )}
 
+          {plugin.installed && (
+            <button
+              type="button"
+              onClick={() => openDiagnostics({ pluginId: plugin.id })}
+              className={LINK_ROW}
+            >
+              <Stethoscope className="size-3.5 shrink-0" />
+              <span className="truncate">{t("diagnostics.makeReport")}</span>
+            </button>
+          )}
+
           {issueUrl && (
             <a
               href={issueUrl}
@@ -712,5 +732,29 @@ function Stat({
         <span className="text-[10px] text-muted-foreground">{hint}</span>
       )}
     </div>
+  );
+}
+
+/** Which workflow run built the installed file, as checked at download. */
+function ProvenanceFact({ provenance }: { provenance: PluginProvenance }) {
+  const { t } = useTranslation();
+  if (provenance.status !== "verified") {
+    return (
+      <span title={t("plugins.manager.provenance.uncheckedHint")}>
+        {t("plugins.manager.provenance.unchecked")}
+      </span>
+    );
+  }
+  const href = provenance.runUrl ?? provenance.bundleUrl;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={t("plugins.manager.provenance.verifiedHint")}
+      className="hover:text-foreground hover:underline"
+    >
+      {t("plugins.manager.provenance.verified")}
+    </a>
   );
 }
